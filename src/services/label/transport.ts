@@ -23,6 +23,12 @@ export const realSleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** phomymo waits 500 ms between copies; no source shows an on-printer copies command. */
 export const COPY_GAP_MS = 500;
 export const MAX_COPIES = 20;
+/**
+ * Stay connected this long after the last footer. The printer prints after it
+ * has the whole job; dropping the link sooner aborts it (phomemo-tools
+ * phomemo.py warns of this; first hardware test fed back and printed nothing).
+ */
+export const FINISH_HOLD_MS = 4000;
 
 /** A failure worth showing as-is (its message is user-facing copy). */
 export class LabelPrinterError extends Error {}
@@ -88,6 +94,8 @@ export async function printJob(
       throwIfFault(transport);
       if (copy < copies) await sleep(COPY_GAP_MS);
     }
+    await sleep(FINISH_HOLD_MS);
+    throwIfFault(transport);
   } finally {
     // a failed disconnect after a good print is not worth reporting
     await transport.disconnect().catch(() => {});

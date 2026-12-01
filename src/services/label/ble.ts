@@ -1,7 +1,8 @@
 /**
  * Web Bluetooth transport for the M110: service 0xFF00, write 0xFF02, notify
- * 0xFF03 (phomymo constants.js BLE; pyphomemo protocol.py). 128-byte writes
- * 20 ms apart, write-without-response when the characteristic offers it.
+ * 0xFF03 (phomymo constants.js BLE; pyphomemo protocol.py). Acknowledged
+ * 128-byte writes when the characteristic offers them, else 20-byte
+ * unacknowledged ones.
  */
 import {
   chunks,
@@ -26,8 +27,15 @@ export const BLE = {
   service: uuid16(0xff00),
   write: uuid16(0xff02),
   notify: uuid16(0xff03),
+  /** Acknowledged writes: the stack splits these to fit the link, nothing is dropped. */
   chunkBytes: 128,
-  chunkDelayMs: 20,
+  /**
+   * Unacknowledged writes must fit the smallest link (ATT MTU 23 → 20 bytes):
+   * Android silently truncates a longer one, and the printer then waits forever
+   * for raster bytes that never arrive (first hardware test: fed back, no print).
+   */
+  smallChunkBytes: 20,
+  smallChunkDelayMs: 5,
 } as const;
 
 /**
@@ -51,7 +59,7 @@ export class BleTransport implements LabelTransport {
   private device: BleDeviceLike | null = null;
   private writer: BleCharacteristicLike | null = null;
   private notifier: BleCharacteristicLike | null = null;
-  private withResponse = false;
+  private acked = true;
   private lastFault: PrinterFault | null = null;
   private readonly sleep: Sleep;
 
@@ -86,7 +94,7 @@ export class BleTransport implements LabelTransport {
       throw new LabelPrinterError("That device isn't an M110 (no print characteristic)");
     });
     this.writer = writer;
-    this.withResponse = !writer.properties.writeWithoutResponse && writer.properties.write;
+    this.acked = writer.properties.write;
     try {
       const notifier = await service.getCharacteristic(BLE.notify);
       notifier.addEventListener("characteristicvaluechanged", this.onNotify);
@@ -100,19 +108,24 @@ export class BleTransport implements LabelTransport {
   async write(bytes: Uint8Array): Promise<void> {
     const ch = this.writer;
     if (!ch) throw new LabelPrinterError("Not connected");
-    for (const chunk of chunks(bytes, BLE.chunkBytes)) {
-      if (this.withResponse) {
-        await ch.writeValue(chunk);
-      } else {
+    let sent = 0;
+    if (this.acked) {
+      for (const chunk of chunks(bytes, BLE.chunkBytes)) {
         try {
-          await ch.writeValueWithoutResponse(chunk);
-        } catch {
-          // some stacks reject no-response writes; phomymo falls back the same way
-          this.withResponse = true;
           await ch.writeValue(chunk);
+        } catch (e) {
+          // firmware without long-write support: resend from this chunk, unacknowledged
+          if (!ch.properties.writeWithoutResponse) throw e;
+          this.acked = false;
+          break;
         }
+        sent += chunk.length;
       }
-      await this.sleep(BLE.chunkDelayMs);
+    }
+    if (this.acked) return;
+    for (const chunk of chunks(bytes.subarray(sent), BLE.smallChunkBytes)) {
+      await ch.writeValueWithoutResponse(chunk);
+      await this.sleep(BLE.smallChunkDelayMs);
     }
   }
 

@@ -24,7 +24,7 @@ describe("WebUSB transport", () => {
     expect(Math.max(...m.transfers.map((t) => t.bytes.length))).toBeLessThanOrEqual(USB.chunkBytes);
     expect(concat(m.transfers.map((t) => t.bytes))).toEqual(jobBytes(job));
     expect(m.transfers).toHaveLength(4 + Math.ceil(11520 / 512) + 1);
-    expect(delays.filter((d) => d !== USB.chunkDelayMs)).toEqual([30, 30, 30, 300, 500]);
+    expect(delays.filter((d) => d !== USB.chunkDelayMs)).toEqual([30, 30, 30, 300, 500, 4000]);
     expect(m.log.slice(-2)).toEqual(["releaseInterface 1", "close"]);
     expect(m.device.opened).toBe(false);
   });

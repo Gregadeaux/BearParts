@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BLE, BleTransport } from "../ble";
 import { encodeJob, jobBytes, M110 } from "../m110";
 import { blankRaster, placeOnHead, setDot } from "../raster";
-import { COPY_GAP_MS, isChooserCancel, PrinterFaultError, printJob } from "../transport";
+import { COPY_GAP_MS, FINISH_HOLD_MS, isChooserCancel, PrinterFaultError, printJob } from "../transport";
 import { concat, fakeSleep, mockBluetooth } from "./mocks";
 
 const SERVICE = "0000ff00-0000-1000-8000-00805f9b34fb";
@@ -17,7 +17,7 @@ function job40x30() {
 }
 
 describe("Web Bluetooth transport", () => {
-  it("asks for the M110 service, writes without response in ≤128-byte chunks, byte-exact, then disconnects", async () => {
+  it("asks for the M110 service, sends acknowledged ≤128-byte writes, byte-exact, holds, then disconnects", async () => {
     const bt = mockBluetooth();
     const { sleep, delays } = fakeSleep();
     const job = job40x30();
@@ -36,7 +36,7 @@ describe("Web Bluetooth transport", () => {
       "startNotifications",
     ]);
 
-    expect(bt.writes.every((w) => w.method === "noResponse")).toBe(true);
+    expect(bt.writes.every((w) => w.method === "withResponse")).toBe(true);
     expect(Math.max(...bt.writes.map((w) => w.bytes.length))).toBeLessThanOrEqual(BLE.chunkBytes);
     expect(concat(bt.writes.map((w) => w.bytes))).toEqual(jobBytes(job));
     // each command is its own write, in order: speed, density, media, raster header
@@ -44,9 +44,8 @@ describe("Web Bluetooth transport", () => {
     expect([...bt.writes.at(-1)!.bytes]).toEqual([...job.at(-1)!.bytes]);
     expect(bt.writes).toHaveLength(4 + Math.ceil(11520 / 128) + 1);
 
-    // 20 ms after every chunk plus the firmware pauses between segments
-    expect(delays.filter((d) => d === BLE.chunkDelayMs)).toHaveLength(bt.writes.length);
-    expect(delays.filter((d) => d !== BLE.chunkDelayMs)).toEqual([30, 30, 30, 300, 500]);
+    // firmware pauses between segments, then the link is held open while it prints
+    expect(delays).toEqual([30, 30, 30, 300, 500, FINISH_HOLD_MS]);
 
     expect(bt.log.slice(-2)).toEqual(["stopNotifications", "gatt.disconnect"]);
     expect(bt.server.connected).toBe(false);
@@ -60,22 +59,26 @@ describe("Web Bluetooth transport", () => {
     const one = jobBytes(job);
     expect(concat(bt.writes.map((w) => w.bytes))).toEqual(concat([one, one, one]));
     expect(delays.filter((d) => d === COPY_GAP_MS).length).toBe(2 + 3); // gaps + each footer's 500 ms
+    expect(delays.filter((d) => d === FINISH_HOLD_MS)).toHaveLength(1); // once, after the last copy
     expect(bt.log.filter((l) => l === "requestDevice")).toHaveLength(1);
   });
 
-  it("uses write-with-response when the characteristic has no other", async () => {
-    const bt = mockBluetooth({ props: { write: true, writeWithoutResponse: false } });
+  it("without acknowledged writes, sends ≤20-byte unacknowledged ones (fits any MTU)", async () => {
+    const bt = mockBluetooth({ props: { write: false, writeWithoutResponse: true } });
     const job = job40x30();
     await printJob(new BleTransport(bt.bluetooth, fakeSleep()), job, fakeSleep());
-    expect(bt.writes.every((w) => w.method === "withResponse")).toBe(true);
+    expect(bt.writes.every((w) => w.method === "noResponse")).toBe(true);
+    expect(Math.max(...bt.writes.map((w) => w.bytes.length))).toBe(BLE.smallChunkBytes);
+    expect(BLE.smallChunkBytes).toBe(20);
     expect(concat(bt.writes.map((w) => w.bytes))).toEqual(jobBytes(job));
   });
 
-  it("falls back to write-with-response if a no-response write is rejected, losing nothing", async () => {
-    const bt = mockBluetooth({ failWrite: (n, m) => n === 5 && m === "noResponse" });
+  it("drops to small unacknowledged writes if an acknowledged one is rejected, losing nothing", async () => {
+    const bt = mockBluetooth({ failWrite: (_n, m) => m === "withResponse" && bt.writes.length >= 5 });
     const job = job40x30();
     await printJob(new BleTransport(bt.bluetooth, fakeSleep()), job, fakeSleep());
-    expect(bt.writes[5].method).toBe("withResponse");
+    expect(bt.writes.slice(0, 5).every((w) => w.method === "withResponse")).toBe(true);
+    expect(bt.writes.slice(5).every((w) => w.method === "noResponse" && w.bytes.length <= 20)).toBe(true);
     expect(concat(bt.writes.map((w) => w.bytes))).toEqual(jobBytes(job));
   });
 
