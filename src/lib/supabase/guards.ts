@@ -29,21 +29,21 @@ export async function requireUser() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not signed in");
-  return { supabase, user };
+  const role = await roleOf(supabase, user.id);
+  if (role === "pending") throw new Error("Admin approval required");
+  return { supabase, user, role };
 }
 
 /** Leads and admins only — use for every destructive action (delete, archive). */
 export async function requireLead() {
-  const { supabase, user } = await requireUser();
-  const role = await roleOf(supabase, user.id);
+  const { supabase, user, role } = await requireUser();
   if (!canDestroy(role)) throw new Error("Only leads and admins can do that");
   return { supabase, user, role };
 }
 
 /** Admins only — role management. */
 export async function requireAdmin() {
-  const { supabase, user } = await requireUser();
-  const role = await roleOf(supabase, user.id);
+  const { supabase, user, role } = await requireUser();
   if (!canManageUsers(role)) throw new Error("Only admins can do that");
   return { supabase, user, role };
 }
@@ -69,6 +69,6 @@ export const getViewer = cache(async (): Promise<{ userId: string; role: Role } 
   try {
     return { userId, role: await roleOf(supabase, userId) };
   } catch {
-    return { userId, role: "student" };
+    return { userId, role: "pending" };
   }
 });

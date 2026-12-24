@@ -34,9 +34,9 @@ async function emailsById(admin: ReturnType<typeof createAdminClient>) {
   return emails;
 }
 
-const roleRank = (role: Role) => ROLES.findIndex((r) => r.value === role);
+const roleRank = (role: Role) => role === "pending" ? -1 : ROLES.findIndex((r) => r.value === role);
 
-/** Everyone with a profile, admin -> lead -> student, then by name. */
+/** Everyone with a profile, pending -> admin -> lead -> student, then by name. */
 export async function listTeamMembers(): Promise<TeamMember[]> {
   const admin = createAdminClient();
   const [{ data: profiles, error }, emails] = await Promise.all([

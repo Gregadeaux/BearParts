@@ -1,3 +1,4 @@
+import { asRole } from "@/types/role";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
@@ -33,5 +34,7 @@ export async function bearerAuth(request: Request): Promise<BearerAuth | null> {
     data: { user },
   } = await supabase.auth.getUser(token);
   if (!user) return null;
+  const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (asRole(data?.role) === "pending") return null;
   return { supabase, user };
 }

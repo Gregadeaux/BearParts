@@ -13,7 +13,7 @@ import { UserRow } from "./user-row";
 import { firstName, matchesQuery, withArticle, withRole } from "./user-utils";
 
 interface Props {
-  /** sorted admin → lead → student; rows keep their spot after a change */
+  /** pending first; rows keep their spot after a change */
   initialMembers: TeamMember[];
   viewerId: string;
 }
@@ -50,7 +50,7 @@ export function UserManager({ initialMembers, viewerId }: Props) {
       startTransition(() => setMembers((list) => withRole(list, member.id, role)));
       const self = member.id === viewerId;
       const who = self ? "You’re" : `${firstName(member.displayName)} is`;
-      toast.success(`${who} now ${withArticle(roleLabel(role))}`);
+      toast.success(role === "pending" ? who + " now pending" : `${who} now ${withArticle(roleLabel(role))}`);
       // You just stopped being an admin: re-render so the page and nav catch up.
       if (self) router.refresh();
     });
@@ -74,11 +74,15 @@ export function UserManager({ initialMembers, viewerId }: Props) {
   const visible = shown.filter((m) => matchesQuery(m, query));
   const counts = ROLES.map((r) => {
     const n = shown.filter((m) => m.role === r.value).length;
+    if (r.value === "pending") return n + " pending";
     return `${n} ${r.label.toLowerCase()}${n === 1 ? "" : "s"}`;
   }).join(" · ");
 
   return (
     <div className="max-w-2xl space-y-3">
+      {shown.some((m) => m.role === "pending") && (
+        <p className="text-sm">To approve a pending user, verify their email and select Student, Lead or Admin.</p>
+      )}
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
         <div className="relative sm:w-64">
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />

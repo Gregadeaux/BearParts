@@ -1,6 +1,6 @@
-/* BearParts service worker: push notifications + lightweight offline shell. */
+/* BearParts service worker: push notifications. */
 
-const CACHE = "bearparts-v1";
+const CACHE = "bearparts-v2";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -16,22 +16,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// network-first for navigations, cache fallback so the app opens offline
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(request, copy));
-          return res;
-        })
-        .catch(() => caches.match(request).then((hit) => hit ?? caches.match("/"))),
-    );
-  }
-});
+// Never replay a previous user's team pages offline.
 
 self.addEventListener("push", (event) => {
   let data = { title: "BearParts", body: "", url: "/" };

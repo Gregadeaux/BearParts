@@ -6,7 +6,7 @@ import type { Role } from "@/types/role";
 type Client = SupabaseClient<Database>;
 
 export async function listProfiles(supabase: Client): Promise<ProfileRow[]> {
-  const { data, error } = await supabase.from("profiles").select("*").order("display_name");
+  const { data, error } = await supabase.from("profiles").select("*").neq("role", "pending").order("display_name");
   if (error) throw new Error(`Could not load team: ${error.message}`);
   return data;
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { ogMeta } from "@/lib/og";
 import { getProfile, listProfiles } from "@/services/profiles.service";
 import { listAllTags, listProjects, listSubgroups, listTasks } from "@/services/tasks.service";
@@ -13,7 +12,7 @@ import { toDayKey } from "@/components/calendar/calendar-layout";
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const today = new Date().toISOString().slice(0, 10);
-    const { data: next } = await createAdminClient()
+    const { data: next } = await (await createClient())
       .from("milestones")
       .select("title, date")
       .gte("date", today)

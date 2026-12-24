@@ -31,7 +31,11 @@ export async function sendPush(userIds: string[] | null, payload: PushPayload, e
   if (!ensureConfigured()) return;
   const admin = createAdminClient();
 
-  let query = admin.from("push_subscriptions").select("*");
+  // The service client bypasses RLS. Skip subscriptions retained after revocation.
+  let query = admin
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth, profiles!inner(role)")
+    .in("profiles.role", ["student", "lead", "admin"]);
   if (userIds) query = query.in("user_id", userIds);
   if (excludeUserId) query = query.neq("user_id", excludeUserId);
   const { data: subs } = await query;

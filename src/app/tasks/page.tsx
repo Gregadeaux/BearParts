@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { ogMeta } from "@/lib/og";
 import { getProfile, listProfiles } from "@/services/profiles.service";
 import { listAllTags, listProjects, listSubgroups, listTasks } from "@/services/tasks.service";
@@ -19,10 +18,10 @@ export async function generateMetadata({
   const { project: projectId } = await searchParams;
   if (!projectId || projectId === "none") return ogMeta("Projects", "Task boards by project");
   try {
-    const admin = createAdminClient();
+    const supabase = await createClient();
     const [{ data: project }, { count: open }] = await Promise.all([
-      admin.from("projects").select("name").eq("id", projectId).maybeSingle(),
-      admin
+      supabase.from("projects").select("name").eq("id", projectId).maybeSingle(),
+      supabase
         .from("tasks")
         .select("id", { count: "exact", head: true })
         .eq("project_id", projectId)
