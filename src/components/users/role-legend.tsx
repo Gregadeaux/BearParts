@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 /** What each role adds on top of the one below it. */
 const ROLE_CAN: Record<Role, string> = {
+  pending: "no access",
   student: "add & edit",
   lead: "+ delete & archive",
   admin: "+ manage users",

@@ -1,7 +1,8 @@
 /**
- * Team roles. Enforced in the database (0027_roles.sql: RLS + triggers) and
+ * Team roles. Enforced in the database (0027_roles.sql + 0029_approval.sql: RLS + triggers) and
  * mirrored by the server guards in src/lib/supabase/guards.ts.
  *
+ * - pending: waiting for admin approval, no team access
  * - student: create / edit / move / complete anything; no deletes or archiving
  * - lead:    everything a student can do + delete + archive
  * - admin:   everything, including changing roles
@@ -10,6 +11,7 @@ export const ROLES = [
   { value: "admin", label: "Admin" },
   { value: "lead", label: "Lead" },
   { value: "student", label: "Student" },
+  { value: "pending", label: "Pending" },
 ] as const;
 
 export type Role = (typeof ROLES)[number]["value"];
@@ -18,9 +20,9 @@ export function isRole(value: unknown): value is Role {
   return ROLES.some((r) => r.value === value);
 }
 
-/** Normalize a raw profiles.role value; unknown / legacy ("member") -> student. */
+/** Missing and unknown roles never grant access. */
 export function asRole(value: string | null | undefined): Role {
-  return isRole(value) ? value : "student";
+  return isRole(value) ? value : "pending";
 }
 
 /** Delete / archive anything. */
@@ -34,5 +36,5 @@ export function canManageUsers(role: Role | null | undefined): boolean {
 }
 
 export function roleLabel(role: Role): string {
-  return ROLES.find((r) => r.value === role)?.label ?? "Student";
+  return ROLES.find((r) => r.value === role)?.label ?? "Pending";
 }

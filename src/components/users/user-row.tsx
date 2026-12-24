@@ -33,7 +33,7 @@ export function UserRow({ member, isViewer, saving, onRoleChange }: Props) {
           {isViewer && <Badge variant="secondary">You</Badge>}
         </div>
         {member.email && (
-          <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+          <p className="break-all text-xs text-muted-foreground">{member.email}</p>
         )}
       </div>
       <RoleSelect

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Blocks, FolderKanban } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { ogMeta } from "@/lib/og";
 import { getProfile, listProfiles } from "@/services/profiles.service";
 import { listAllTags, listProjects, listSubgroups, listTasks } from "@/services/tasks.service";
@@ -44,17 +43,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   try {
-    const admin = createAdminClient();
-    const { data: sub } = await admin
+    const supabase = await createClient();
+    const { data: sub } = await supabase
       .from("subsystems")
       .select("name, folder_id, projects (name)")
       .eq("id", id)
       .maybeSingle();
     if (!sub) return ogMeta("Subsystem", "Part library subsystem");
-    const folderIds = await subtreeFolderIds(admin, sub.folder_id);
+    const folderIds = await subtreeFolderIds(supabase, sub.folder_id);
     const [{ count: partCount }, { count: bomCount }] = await Promise.all([
-      admin.from("library_parts").select("id", { count: "exact", head: true }).in("folder_id", folderIds),
-      admin.from("bom_items").select("id", { count: "exact", head: true }).eq("subsystem_id", id),
+      supabase.from("library_parts").select("id", { count: "exact", head: true }).in("folder_id", folderIds),
+      supabase.from("bom_items").select("id", { count: "exact", head: true }).eq("subsystem_id", id),
     ]);
     const project = (sub.projects as unknown as { name: string } | null)?.name;
     const bits = [

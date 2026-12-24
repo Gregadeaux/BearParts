@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { ogMeta } from "@/lib/og";
 import { listParts } from "@/services/parts.service";
 import { getProfile } from "@/services/profiles.service";
@@ -11,14 +10,14 @@ import { NewPartButton } from "@/components/parts/new-part-button";
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
-    const admin = createAdminClient();
+    const supabase = await createClient();
     const [{ count: open }, { count: cutting }] = await Promise.all([
-      admin
+      supabase
         .from("parts")
         .select("id", { count: "exact", head: true })
         .not("status", "in", '("done","rejected")')
         .is("archived_at", null),
-      admin
+      supabase
         .from("parts")
         .select("id", { count: "exact", head: true })
         .eq("status", "in_progress")

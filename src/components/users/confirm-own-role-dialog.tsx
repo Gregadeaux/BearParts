@@ -30,7 +30,7 @@ export function ConfirmOwnRoleDialog({ open, onOpenChange, role, onConfirm }: Pr
         <AlertDialogHeader>
           <AlertDialogTitle>Change your own role?</AlertDialogTitle>
           <AlertDialogDescription>
-            {`You’ll be ${withArticle(label)} and lose access to this page. Another admin would have to undo it.`}
+            {role === "pending" ? "You will lose all team access until another admin approves you." : `You’ll be ${withArticle(label)} and lose access to this page. Another admin would have to undo it.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

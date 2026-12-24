@@ -21,12 +21,18 @@ custom SVG DXF viewer · web-push. Architecture notes live in `.claude/skills/`.
 
 | Role    | Can                                       |
 | ------- | ----------------------------------------- |
+| Pending | Check approval status and sign out        |
 | Student | Add and edit parts, tasks, orders         |
 | Lead    | Everything a student can + delete/archive |
 | Admin   | Everything a lead can + change roles      |
 
-New sign-ups start as **Student**. Admins change roles at `/users` (Settings → Users);
-everyone can see their own role on `/profile`. There must always be at least one admin.
+New sign-ups start as **Pending**. In Settings → Users (`/users`), verify the
+email and choose Student, Lead or Admin to grant access. Choose Pending to revoke
+access. There must always be at least one admin.
+
+Migration 0029 preserves existing roles. Apply it before deploying the app.
+New team tables need the same restrictive approval policy. Run
+`scripts/test-approval.sql` on a disposable migrated database to check the flow.
 
 ## Local dev
 

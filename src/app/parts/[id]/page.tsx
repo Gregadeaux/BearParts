@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { ogMeta } from "@/lib/og";
 import { methodMeta, PART_STATUSES } from "@/types/part";
 import { getPart } from "@/services/parts.service";
@@ -23,7 +22,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   try {
-    const { data: p } = await createAdminClient()
+    const { data: p } = await (await createClient())
       .from("parts")
       .select("name, status, method, quantity, material, thumb_path")
       .eq("id", id)
