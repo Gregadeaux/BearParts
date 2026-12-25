@@ -40,6 +40,13 @@ description: How this repo talks to Supabase — project ref, migrations, auth, 
   mirrors the other comment tables; `bom_items` holds the BOM (vendor enum:
   custom/wcp/ttb/rev/ctre/andymark/vex/mcmaster; status planned→to_order→
   ordered→received is groundwork for the future order-list/PO flow).
+- **BearTasks (`pm_*` tables, 0030):** owned by the separate BearTasks app but
+  migrated from HERE — this repo is the only place migrations live. BearParts
+  must not write to them. Same roles as everything else. Ties to manufacturing:
+  `pm_spaces.project_id` and `pm_task_links` only; neither side's deletes cascade
+  into the other's records. Files go in the `pm-files` bucket. The original
+  `tasks` / `subgroups` / `milestones` tables are live until the switch, then
+  read-only. Check with `scripts/test-pm.sql` on a disposable database.
 - **Auth:** Supabase Auth with Google OAuth. Redirect flows go through
   `/auth/callback` which exchanges the code and redirects home.
 - **Realtime:** enabled on `public.parts`, `public.part_comments`,
