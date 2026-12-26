@@ -41,6 +41,16 @@ const BEARING_PLATE = dxf({
 });
 
 describe("DXF drawing sheet", () => {
+  it("dimensions a tilted bracket along its arms", () => {
+    const { sheet } = sheetFor(dxf({
+      insunits: 1,
+      entities: [lwpolyline([[0, 0], [4.8, 3.6], [4.2, 4.4], [0.2, 1.4], [-1, 3], [-1.8, 2.4]])],
+    }));
+    const labels = texts(sheet.shapes).map((t) => t.text);
+    expect(labels).toContain("6.000");
+    expect(labels).toContain("3.000");
+  });
+
   it("shows every key dimension the verify flow checks", () => {
     const { analysis, sheet, plan } = sheetFor(BEARING_PLATE);
     const all = texts(sheet.shapes).map((t) => t.text).join("\n");

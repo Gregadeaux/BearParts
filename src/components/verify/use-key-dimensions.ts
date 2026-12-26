@@ -20,7 +20,7 @@ const NO_HOLES: CachedHoles = { groups: [], found: 0, patterns: [], patternsFoun
 interface Options {
   /** the page's STEP/STL mesh, parsed once by the 3D viewer (STEP carries face ids) */
   mesh: StlMesh | null;
-  /** the page's live DXF analysis (fallback when the cached one is missing) */
+  /** the live DXF in the same measurement axes as the figure */
   liveAnalysis: DxfAnalysis | null;
   /** the flow is open — only then do we recognize holes or write the cache */
   active: boolean;
@@ -77,7 +77,7 @@ export function useKeyDimensions(
   const size = cachedSize ?? measured;
   const { dims, omittedHoles } = partDimensions({
     fileType,
-    analysis: part.analysis ?? liveAnalysis,
+    analysis: liveAnalysis,
     modelSize: size,
     thicknessIn: part.thickness_in ?? null,
     holes,

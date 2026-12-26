@@ -1,5 +1,6 @@
 import type { DxfAnalysis } from "@/types/analysis";
 import type { NormalizedEntity } from "@/types/geometry";
+import { measurementDxf } from "@/services/dimensions/dxf-measurement";
 import { DEFAULT_TOLERANCE_IN, HOLE_TOLERANCE_IN } from "@/services/dimensions/key-dimensions";
 import { Layer } from "./canvas";
 import { CalloutPlacer, circleAnchors, placeTag, type CalloutLine, type LeaderAnchor } from "./callouts";
@@ -23,7 +24,8 @@ export interface DxfSheetResult {
 }
 
 /** Lay out the single flat-profile view of a DXF part. Pure. */
-export function buildDxfSheet(entities: NormalizedEntity[], analysis: DxfAnalysis, meta: DrawingMeta): DxfSheetResult {
+export function buildDxfSheet(rawEntities: NormalizedEntity[], rawAnalysis: DxfAnalysis, meta: DrawingMeta): DxfSheetResult {
+  const { entities, analysis } = measurementDxf({ entities: rawEntities, analysis: rawAnalysis });
   const bbox = analysis.boundingBox;
   const features = extractFeatures(entities, analysis);
   const radiusGroups = groupRadii(features.radii);

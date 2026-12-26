@@ -54,6 +54,20 @@ function entityToPath(e: NormalizedEntity): string | null {
   }
 }
 
+/** Endpoints are already included by the caller. Keep exact polyline vertices at tangencies. */
+function arcExtrema(center: Point, radius: number, start: number, end: number): Point[] {
+  const pts: Point[] = [];
+  const turn = 2 * Math.PI;
+  let sweep = end - start;
+  while (sweep < 0) sweep += turn;
+  for (let q = 0; q < 4; q++) {
+    const angle = (q * Math.PI) / 2;
+    const rel = ((angle - start) % turn + turn) % turn;
+    if (rel > 1e-10 && rel < sweep - 1e-10) pts.push(pointOnCircle(center, radius, angle));
+  }
+  return pts;
+}
+
 /** Representative points of an entity, used for bounding-box math. */
 export function entityPoints(e: NormalizedEntity): Point[] {
   switch (e.kind) {
@@ -65,23 +79,27 @@ export function entityPoints(e: NormalizedEntity): Point[] {
         { x: e.center.x + e.radius, y: e.center.y + e.radius },
       ];
     case "arc": {
-      const pts = [
+      return [
         pointOnCircle(e.center, e.radius, e.startAngle),
         pointOnCircle(e.center, e.radius, e.endAngle),
+        ...arcExtrema(e.center, e.radius, e.startAngle, e.endAngle),
       ];
-      // include axis extremes the arc passes through
-      let sweep = e.endAngle - e.startAngle;
-      while (sweep < 0) sweep += Math.PI * 2;
-      for (let q = 0; q < 4; q++) {
-        const angle = (q * Math.PI) / 2;
-        let rel = angle - e.startAngle;
-        while (rel < 0) rel += Math.PI * 2;
-        if (rel <= sweep) pts.push(pointOnCircle(e.center, e.radius, angle));
+    }
+    case "polyline": {
+      // Rounded ends can extend beyond both vertices of a bulged segment.
+      const pts = e.vertices.map(({ x, y }) => ({ x, y }));
+      const n = e.vertices.length;
+      for (let i = 0; i < (e.closed ? n : n - 1); i++) {
+        const a = e.vertices[i], b = e.vertices[(i + 1) % n];
+        if (!a.bulge || (a.x === b.x && a.y === b.y)) continue;
+        const arc = bulgeToArc(a, b, a.bulge);
+        if (arc.kind !== "arc") continue;
+        const { center, radius, ccw } = arc;
+        const angle = (p: Point) => Math.atan2(p.y - center.y, p.x - center.x);
+        pts.push(...arcExtrema(center, radius, angle(ccw ? a : b), angle(ccw ? b : a)));
       }
       return pts;
     }
-    case "polyline":
-      return e.vertices.map((v) => ({ x: v.x, y: v.y }));
     case "path":
       return e.points;
   }
