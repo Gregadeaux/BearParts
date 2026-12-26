@@ -1,13 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { listParts } from "@/services/parts.service";
 import { getProfile } from "@/services/profiles.service";
-import { listTasks } from "@/services/tasks.service";
-import { listMilestones } from "@/services/milestones.service";
 import { listFavoriteFolders } from "@/services/folder-favorites.service";
 import { AppShell } from "@/components/layout/app-shell";
 import { HomeDashboard } from "@/components/home/home-dashboard";
 import { LandingPage } from "@/components/marketing/landing-page";
-import { toDayKey } from "@/components/calendar/calendar-layout";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -16,11 +13,9 @@ export default async function HomePage() {
   } = await supabase.auth.getUser();
   if (!user) return <LandingPage />;
 
-  const [profile, parts, tasks, milestones, favorites] = await Promise.all([
+  const [profile, parts, favorites] = await Promise.all([
     getProfile(supabase, user.id),
     listParts(supabase),
-    listTasks(supabase),
-    listMilestones(supabase),
     listFavoriteFolders(supabase, user.id),
   ]);
 
@@ -35,12 +30,9 @@ export default async function HomePage() {
       <main className="mx-auto max-w-6xl p-4">
         <HomeDashboard
           parts={parts}
-          tasks={tasks}
-          milestones={milestones}
           favorites={favorites}
           userId={user.id}
           userName={userName}
-          today={toDayKey(new Date())}
         />
       </main>
     </AppShell>

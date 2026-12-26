@@ -5,7 +5,7 @@ import { Blocks, FolderKanban } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ogMeta } from "@/lib/og";
 import { getProfile, listProfiles } from "@/services/profiles.service";
-import { listAllTags, listProjects, listSubgroups, listTasks } from "@/services/tasks.service";
+import { listProjects } from "@/services/tasks.service";
 import {
   getSubsystem,
   latestThumbPaths,
@@ -25,7 +25,6 @@ import { getFileUrl } from "@/services/storage.service";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TasksView } from "@/components/tasks/tasks-view";
 import { LibraryBrowser } from "@/components/library/library-browser";
 import { SubsystemComments } from "@/components/subsystems/subsystem-comments";
 import { SubsystemActions } from "@/components/subsystems/subsystem-actions";
@@ -94,11 +93,8 @@ export default async function SubsystemPage({
   const [
     profile,
     team,
-    tasks,
-    subgroups,
     projects,
     subsystems,
-    allTags,
     queueParts,
     uploads,
     partNames,
@@ -111,11 +107,8 @@ export default async function SubsystemPage({
   ] = await Promise.all([
     getProfile(supabase, user.id),
     listProfiles(supabase),
-    listTasks(supabase),
-    listSubgroups(supabase),
     listProjects(supabase),
     listSubsystems(supabase),
-    listAllTags(supabase),
     subsystemQueueParts(supabase, partIds),
     subsystemUploads(supabase, partIds, 50),
     subsystemPartNames(supabase, partIds),
@@ -189,12 +182,9 @@ export default async function SubsystemPage({
             {subsystem.name}
           </h1>
           {subsystem.project && (
-            <Link
-              href={`/tasks?project=${subsystem.project.id}`}
-              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted"
-            >
+            <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">
               <FolderKanban className="size-3 shrink-0" /> {subsystem.project.name}
-            </Link>
+            </span>
           )}
           <div className="flex-1" />
           <FavoriteStar
@@ -234,7 +224,6 @@ export default async function SubsystemPage({
             <Tabs defaultValue="parts" className="flex min-h-0 flex-1 flex-col">
               <TabsList className="w-full">
                 <TabsTrigger value="parts">Parts</TabsTrigger>
-                <TabsTrigger value="tasks">Tasks</TabsTrigger>
                 <TabsTrigger value="queue">Fab queue</TabsTrigger>
                 <TabsTrigger value="bom">BOM</TabsTrigger>
               </TabsList>
@@ -249,21 +238,6 @@ export default async function SubsystemPage({
                   projects={projects}
                   thumbUrls={thumbUrls}
                   basePath={`/subsystems/${subsystem.id}`}
-                  embedded
-                />
-              </TabsContent>
-
-              <TabsContent value="tasks" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pt-2">
-                <TasksView
-                  initialTasks={tasks}
-                  team={team}
-                  subgroups={subgroups}
-                  projects={projects}
-                  subsystems={subsystems}
-                  allTags={allTags}
-                  userId={user.id}
-                  projectId={subsystem.project_id}
-                  subsystemId={subsystem.id}
                   embedded
                 />
               </TabsContent>

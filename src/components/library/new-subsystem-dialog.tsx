@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Blocks } from "lucide-react";
+import { Blocks, Plus } from "lucide-react";
 import type { ProjectRow } from "@/types/task";
 import { createSubsystemAction } from "@/app/actions/subsystems";
+import { NewProjectDialog } from "@/components/tasks/new-project-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -29,9 +30,12 @@ export function NewSubsystemDialog({ folderId, folderName, projects }: Props) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(folderName);
   const [projectId, setProjectId] = useState<string | null>(projects[0]?.id ?? null);
+  const [added, setAdded] = useState<ProjectRow[]>([]);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const projectItems = projects.map((p) => ({ value: p.id, label: p.name }));
+  const addedOnly = added.filter((a) => !projects.some((p) => p.id === a.id));
+  const projectItems = [...projects, ...addedOnly].map((p) => ({ value: p.id, label: p.name }));
 
   const create = () =>
     startTransition(async () => {
@@ -67,25 +71,38 @@ export function NewSubsystemDialog({ folderId, folderName, projects }: Props) {
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
           />
-          <Select
-            value={projectId}
-            items={projectItems}
-            onValueChange={(v) => setProjectId(v)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Project" />
-            </SelectTrigger>
-            <SelectContent>
-              {projectItems.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex gap-2">
+            <Select
+              value={projectId}
+              items={projectItems}
+              onValueChange={(v) => setProjectId(v)}
+            >
+              <SelectTrigger className="min-w-0 flex-1">
+                <SelectValue placeholder="Project" />
+              </SelectTrigger>
+              <SelectContent>
+                {projectItems.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={() => setNewProjectOpen(true)}>
+              <Plus /> New project
+            </Button>
+          </div>
           <Button disabled={pending || !name.trim() || !projectId} onClick={create}>
             {pending ? "Creating…" : "Create"}
           </Button>
+          <NewProjectDialog
+            open={newProjectOpen}
+            onOpenChange={setNewProjectOpen}
+            onCreated={(project) => {
+              setAdded((ps) => [...ps, project]);
+              setProjectId(project.id);
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>

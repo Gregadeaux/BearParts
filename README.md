@@ -22,7 +22,7 @@ custom SVG DXF viewer · web-push. Architecture notes live in `.claude/skills/`.
 | Role    | Can                                       |
 | ------- | ----------------------------------------- |
 | Pending | Check approval status and sign out        |
-| Student | Add and edit parts, tasks, orders         |
+| Student | Add and edit parts, orders                |
 | Lead    | Everything a student can + delete/archive |
 | Admin   | Everything a lead can + change roles      |
 

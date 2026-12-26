@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import type { ProjectRow } from "@/types/task";
 import { createProjectAction } from "@/app/actions/tasks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,12 +11,11 @@ import { Input } from "@/components/ui/input";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated?: (project: { id: string; name: string }) => void;
+  onCreated?: (project: ProjectRow) => void;
 }
 
 /** Name-only project creation ("2027 Season", "Chairman's Push", …). */
 export function NewProjectDialog({ open, onOpenChange, onCreated }: Props) {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -29,7 +28,6 @@ export function NewProjectDialog({ open, onOpenChange, onCreated }: Props) {
         setName("");
         onOpenChange(false);
         onCreated?.(project);
-        router.push(`/tasks?project=${project.id}`);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Could not create project");
       }

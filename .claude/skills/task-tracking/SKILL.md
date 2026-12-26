@@ -5,6 +5,11 @@ description: Conventions for the ClickUp-style task/calendar system (tasks, subg
 
 # Task tracking conventions
 
+**Retired: tasks now live in the BearTasks app** (`pm_*` tables, separate repo).
+`/tasks`, `/calendar` and `/subgroups` are unlinked but still open by URL, so old
+notifications and tasks stay readable. Don't add features or links to them.
+Projects are still used: every subsystem belongs to one.
+
 Deliberately SEPARATE from the parts queue — no foreign keys between the two
 domains. Tasks are high-level ("Fabricate the Intake"), parts are shop-floor.
 
