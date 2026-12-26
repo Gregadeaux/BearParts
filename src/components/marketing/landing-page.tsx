@@ -45,7 +45,7 @@ const FEATURES = [
   {
     icon: FolderOpen,
     title: "A library with memory",
-    body: "Every part keeps its versions, drawings, G-code, and discussion in one place. Subsystems roll parts, tasks, and BOMs into one dashboard.",
+    body: "Every part keeps its versions, drawings, G-code, and discussion in one place. Subsystems roll parts, the fab queue, and BOMs into one dashboard.",
   },
   {
     icon: ShoppingCart,
@@ -54,8 +54,8 @@ const FEATURES = [
   },
   {
     icon: ListTodo,
-    title: "Tasks on the same clock",
-    body: "Projects, subgroups, milestones, and a calendar that counts down to kickoff — with mentions and push so nothing dies in a group chat.",
+    title: "Tasks, next door",
+    body: "Everything that isn't a part lives in BearTasks: lists, boards, assignments, and comments. Same account, same team.",
   },
 ];
 
@@ -167,7 +167,7 @@ export function LandingPage() {
               Subsystems keep the whole picture
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-stone-500">
-              Parts, tasks, fabrication status, discussion, and the bill of materials
+              Parts, fabrication status, discussion, and the bill of materials
               for each mechanism — one dashboard the whole subteam works from, updated
               live as files land and parts move.
             </p>

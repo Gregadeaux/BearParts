@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bell, CalendarDays, FolderOpen, House, ListTodo, LogOut, Palette, Plug, Plus, ShieldCheck, ShoppingCart, SquareKanban, UserRound, type LucideIcon } from "lucide-react";
-import type { ProjectRow } from "@/types/task";
+import { Bell, ExternalLink, FolderOpen, House, ListTodo, LogOut, Plug, ShieldCheck, ShoppingCart, SquareKanban, UserRound, type LucideIcon } from "lucide-react";
 import { useCan } from "@/components/auth/role-context";
 import { createClient } from "@/lib/supabase/client";
-import { listProjects } from "@/services/tasks.service";
 import { initials } from "@/lib/format";
-import { NewProjectDialog } from "@/components/tasks/new-project-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -32,9 +28,6 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { PushToggle } from "@/components/notifications/push-toggle";
 import { useUnreadCount } from "@/components/notifications/use-unread-count";
@@ -43,9 +36,17 @@ interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** another site: opens in a new tab */
+  external?: boolean;
   /** hidden unless the viewer can manage users */
   adminOnly?: boolean;
 }
+
+/**
+ * Task tracking moved here. The old screens (/tasks, /calendar, /subgroups) are
+ * unlinked but still open by URL, so old notifications and tasks stay readable.
+ */
+const BEARTASKS_URL = "https://beartasks.fly.dev";
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
@@ -66,15 +67,13 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Tasks",
     items: [
-      { href: "/tasks", label: "Projects", icon: ListTodo },
-      { href: "/calendar", label: "Calendar", icon: CalendarDays },
+      { href: BEARTASKS_URL, label: "BearTasks", icon: ListTodo, external: true },
     ],
   },
   {
     label: "Settings",
     items: [
       { href: "/profile", label: "Profile", icon: UserRound },
-      { href: "/subgroups", label: "Subgroups", icon: Palette },
       { href: "/integrations", label: "Integrations", icon: Plug },
       { href: "/users", label: "Users", icon: ShieldCheck, adminOnly: true },
     ],
@@ -90,20 +89,12 @@ interface Props {
 export function AppSidebar({ userName, userAvatar }: Props) {
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const activeProjectId = pathname.startsWith("/tasks") ? searchParams.get("project") : null;
-  const [projects, setProjects] = useState<ProjectRow[]>([]);
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
   const unread = useUnreadCount();
   const can = useCan();
   const navGroups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => !item.adminOnly || can.manageUsers),
   }));
-
-  useEffect(() => {
-    listProjects(createClient()).then(setProjects).catch(() => {});
-  }, []);
 
   const signOut = async () => {
     const { error } = await createClient().auth.signOut();
@@ -150,12 +141,13 @@ export function AppSidebar({ userName, userAvatar }: Props) {
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
-                    isActive={isActive(item.href) && !activeProjectId}
+                    isActive={isActive(item.href)}
                     tooltip={item.label}
-                    render={<Link href={item.href} />}
+                    render={item.external ? <a href={item.href} target="_blank" rel="noreferrer" /> : <Link href={item.href} />}
                   >
                     <item.icon />
                     <span>{item.label}</span>
+                    {item.external && <ExternalLink className="ml-auto text-muted-foreground" />}
                   </SidebarMenuButton>
                   {item.href === "/notifications" && unread > 0 && (
                     <SidebarMenuBadge
@@ -164,29 +156,6 @@ export function AppSidebar({ userName, userAvatar }: Props) {
                     >
                       {unread > 99 ? "99+" : unread}
                     </SidebarMenuBadge>
-                  )}
-                  {item.href === "/tasks" && (
-                    <SidebarMenuSub>
-                      {projects.map((project) => (
-                        <SidebarMenuSubItem key={project.id}>
-                          <SidebarMenuSubButton
-                            isActive={activeProjectId === project.id}
-                            render={<Link href={`/tasks?project=${project.id}`} />}
-                          >
-                            <span className="truncate">{project.name}</span>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton
-                          className="text-muted-foreground"
-                          render={<button type="button" onClick={() => setNewProjectOpen(true)} />}
-                        >
-                          <Plus className="size-3.5" />
-                          <span>New project</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
                   )}
                   </SidebarMenuItem>
                 ))}
@@ -222,12 +191,6 @@ export function AppSidebar({ userName, userAvatar }: Props) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-
-      <NewProjectDialog
-        open={newProjectOpen}
-        onOpenChange={setNewProjectOpen}
-        onCreated={(p) => setProjects((ps) => [...ps, p as ProjectRow].sort((a, b) => a.name.localeCompare(b.name)))}
-      />
     </Sidebar>
   );
 }
