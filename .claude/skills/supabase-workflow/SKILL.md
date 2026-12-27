@@ -25,6 +25,11 @@ description: How this repo talks to Supabase — project ref, migrations, auth, 
   `is_admin()` (security definer). New tables: split select/insert/update open +
   lead-only delete — never `for all`. Profiles auto-create as `student` via the
   `on_auth_user_created` trigger. Verify with `node scripts/test-roles.mjs`.
+- **Connected apps** (0031): tokens from Supabase's OAuth server carry a `client_id`
+  and otherwise the person's full access. `is_approved()`, `is_lead_or_admin()` and
+  `is_admin()` are false for them, so every new table needs the restrictive "approved
+  members only" policy from 0029. They can only call `connected_member()`. Check with
+  `scripts/test-connected-apps.sql` on a disposable database.
 - **Storage:** all files live in the private `dxf` bucket (historical name).
   Quick queue uploads: `parts/<partId>.<ext>`. Library versions:
   `library/<libraryPartId>/v<n>.<ext>`. Task attachments (any format):

@@ -34,6 +34,21 @@ Migration 0029 preserves existing roles. Apply it before deploying the app.
 New team tables need the same restrictive approval policy. Run
 `scripts/test-approval.sql` on a disposable migrated database to check the flow.
 
+## Connected apps
+
+People can sign in to Claude's connector for BearTools with their BearParts account.
+Supabase gives such an app the person's full access, so migration 0031 closes every
+table and file to it, except for asking who the person is. To turn it on, in this order:
+
+1. Apply migration 0031 (`npx supabase db push`) and deploy this app.
+2. Supabase Dashboard → Authentication → OAuth Server: enable it, set the
+   authorization path to `/oauth/consent`, and allow dynamic client registration.
+   The Site URL must be this site; it redirects that path to BearTools, whose page
+   only approves Claude.
+
+To let apps read a table later, change that table's restrictive policy on purpose, and
+update `scripts/test-connected-apps.sql`, which checks that all of them are closed.
+
 ## Local dev
 
 ```bash
