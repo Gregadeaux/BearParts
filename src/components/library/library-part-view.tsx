@@ -23,6 +23,8 @@ import { StepWorkspace } from "@/components/viewer/step-workspace";
 import { VersionDocsTabs } from "./version-docs-tabs";
 import { DrawingButton } from "@/components/drawing/drawing-button";
 import { partPageUrl } from "@/components/drawing/part-url";
+import { AddToCutListButton } from "@/components/cut-list/add-to-cut-list-button";
+import { canCut, itemFromVersion } from "@/services/cut-list/cut-list";
 import { PrintLabelButton } from "@/components/label/print-label-button";
 import type { VersionDocumentRow } from "@/services/version-documents.service";
 import { StatusBadge } from "@/components/parts/status-badge";
@@ -144,6 +146,7 @@ export function LibraryPartView({
           />
         )}
         <PrintLabelButton content={{ title: part.name, url: partPageUrl({ libraryPartId: part.id }) }} />
+        {selected && canCut(selected) && <AddToCutListButton item={itemFromVersion(part, selected)} />}
         <UploadVersionDialog libraryPartId={part.id} />
         {selected && <AddToQueueDialog partName={part.name} version={selected} team={team} />}
       </div>

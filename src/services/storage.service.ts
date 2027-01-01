@@ -54,6 +54,14 @@ export async function getFileUrl(supabase: Client, path: string) {
   return data.signedUrl;
 }
 
+/** Signed URLs for many files in one request, by path. Files that are gone are left out. */
+export async function getFileUrls(supabase: Client, paths: string[]): Promise<Map<string, string>> {
+  if (paths.length === 0) return new Map();
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
+  if (error) throw new Error(`Could not sign file URLs: ${error.message}`);
+  return new Map(data.flatMap((f) => (f.path && f.signedUrl ? [[f.path, f.signedUrl] as const] : [])));
+}
+
 /** Signed URL that forces a download with the given file name. */
 export async function getDownloadUrl(supabase: Client, path: string, fileName: string) {
   const { data, error } = await supabase.storage

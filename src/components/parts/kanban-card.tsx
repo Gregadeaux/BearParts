@@ -14,6 +14,8 @@ import {
 import { MethodBadge, PriorityBadge, StatusBadge } from "./status-badge";
 import { PartThumb } from "./part-thumb";
 import { VerificationBadge } from "@/components/verify/verification-badge";
+import { addToCutList } from "@/components/cut-list/use-cut-list";
+import { canCut, itemFromPart } from "@/services/cut-list/cut-list";
 import { formatDate, formatInches, initials } from "@/lib/format";
 
 interface Props {
@@ -83,12 +85,17 @@ export function KanbanCard({ part, showMethod, onDragStart, onArchive, onRequest
     </div>
   );
 
-  if (!onArchive && !onRequestDelete) return card;
+  const cuttable = canCut(part);
+  if (!cuttable && !onArchive && !onRequestDelete) return card;
 
   return (
     <ContextMenu>
       <ContextMenuTrigger>{card}</ContextMenuTrigger>
       <ContextMenuContent>
+        {cuttable && (
+          <ContextMenuItem onClick={() => addToCutList(itemFromPart(part))}>Add to cut list</ContextMenuItem>
+        )}
+        {cuttable && (onArchive || onRequestDelete) && <ContextMenuSeparator />}
         {onArchive && <ContextMenuItem onClick={onArchive}>Archive</ContextMenuItem>}
         {onArchive && onRequestDelete && <ContextMenuSeparator />}
         {onRequestDelete && (

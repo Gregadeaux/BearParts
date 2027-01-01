@@ -36,7 +36,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/dev-login") ||
     // Onshape panel iframe (no third-party cookies) + its Bearer-auth API
     pathname.startsWith("/onshape/panel") ||
-    pathname.startsWith("/api/onshape/");
+    pathname.startsWith("/api/onshape/") ||
+    // BearTools' server asks for a cut list here with the person's Bearer token
+    pathname === "/api/cut-list";
 
   if (user && pathname !== "/auth/callback") {
     const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();

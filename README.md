@@ -9,6 +9,8 @@ on their phones at the mill.
   matches, max endmill for pockets, sharp-corner warnings, unit detection)
 - Queue parts or assign them to a teammate; claim, start, finish from any device
 - Live queue via Supabase Realtime; push notifications (new part, assigned to you, done)
+- Cut list (scissors in the top bar, on every page): pick parts and quantities, then open them in BearTools' nesting
+  tool to lay them out on a sheet for the laser or CNC
 - Installable PWA — works on Chrome and iOS home screen
 - `/inspect` — public, login-free DXF checker that never uploads anything
 
@@ -48,6 +50,11 @@ table and file to it, except for asking who the person is. To turn it on, in thi
 
 To let apps read a table later, change that table's restrictive policy on purpose, and
 update `scripts/test-connected-apps.sql`, which checks that all of them are closed.
+
+The cut list is kept in the browser, not the database. **Open in nesting tool** puts the
+part ids and quantities in a link to `https://beartools.fly.dev/apps/nesting`. BearTools
+then asks `/api/cut-list` for the names, materials and signed file links, using the
+person's own sign-in. That half is in the BearTools repo, in `src/app/apps/nesting/`.
 
 ## Local dev
 
