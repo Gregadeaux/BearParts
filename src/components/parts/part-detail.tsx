@@ -12,6 +12,8 @@ import type { PartVerification } from "@/types/verification";
 import type { VersionDocumentRow } from "@/services/version-documents.service";
 import { DrawingButton } from "@/components/drawing/drawing-button";
 import { partPageUrl } from "@/components/drawing/part-url";
+import { AddToCutListButton } from "@/components/cut-list/add-to-cut-list-button";
+import { canCut, itemFromPart } from "@/services/cut-list/cut-list";
 import { VerifyButton } from "@/components/verify/verify-button";
 import { PrintLabelButton } from "@/components/label/print-label-button";
 import { VerificationBadge } from "@/components/verify/verification-badge";
@@ -127,6 +129,7 @@ export function PartDetail({
       <div className="flex flex-wrap items-center gap-2">
         <VerifyButton part={part} dxf={dxf} mesh={mesh} fileError={error} />
         <DrawingButton source={drawingSource} />
+        {canCut(part) && <AddToCutListButton item={itemFromPart(part)} />}
         <PrintLabelButton
           content={{
             title: part.name,

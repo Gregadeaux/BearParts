@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bell, ExternalLink, FolderOpen, House, ListTodo, LogOut, Plug, ShieldCheck, ShoppingCart, SquareKanban, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, ExternalLink, FolderOpen, House, ListTodo, LogOut, Plug, Scissors, ShieldCheck, ShoppingCart, SquareKanban, UserRound, type LucideIcon } from "lucide-react";
 import { useCan } from "@/components/auth/role-context";
 import { createClient } from "@/lib/supabase/client";
 import { initials } from "@/lib/format";
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/sidebar";
 import { PushToggle } from "@/components/notifications/push-toggle";
 import { useUnreadCount } from "@/components/notifications/use-unread-count";
+import { useCutList } from "@/components/cut-list/use-cut-list";
 
 interface NavItem {
   href: string;
@@ -61,6 +62,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/board", label: "Board", icon: SquareKanban },
       { href: "/library", label: "Library", icon: FolderOpen },
+      { href: "/cut-list", label: "Cut list", icon: Scissors },
       { href: "/orders", label: "Orders", icon: ShoppingCart },
     ],
   },
@@ -90,6 +92,7 @@ export function AppSidebar({ userName, userAvatar }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const unread = useUnreadCount();
+  const cutListCount = useCutList().length;
   const can = useCan();
   const navGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -156,6 +159,9 @@ export function AppSidebar({ userName, userAvatar }: Props) {
                     >
                       {unread > 99 ? "99+" : unread}
                     </SidebarMenuBadge>
+                  )}
+                  {item.href === "/cut-list" && cutListCount > 0 && (
+                    <SidebarMenuBadge aria-label={`${cutListCount} parts`}>{cutListCount}</SidebarMenuBadge>
                   )}
                   </SidebarMenuItem>
                 ))}
