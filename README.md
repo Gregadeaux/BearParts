@@ -9,7 +9,7 @@ on their phones at the mill.
   matches, max endmill for pockets, sharp-corner warnings, unit detection)
 - Queue parts or assign them to a teammate; claim, start, finish from any device
 - Live queue via Supabase Realtime; push notifications (new part, assigned to you, done)
-- Cut list (`/cut-list`): pick parts and quantities, then open them in BearTools' nesting
+- Cut list (scissors in the top bar, on every page): pick parts and quantities, then open them in BearTools' nesting
   tool to lay them out on a sheet for the laser or CNC
 - Installable PWA — works on Chrome and iOS home screen
 - `/inspect` — public, login-free DXF checker that never uploads anything

@@ -1,17 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { Check, Scissors } from "lucide-react";
 import type { CutListItem } from "@/services/cut-list/cut-list";
 import { Button } from "@/components/ui/button";
 import { addToCutList, useCutList } from "./use-cut-list";
+import { setCutListPanelOpen } from "./use-cut-list-panel";
 
-/** "Cut list": adds this part, then turns into a link to the list. */
+/** "Cut list": adds this part, then opens the list. */
 export function AddToCutListButton({ item }: { item: CutListItem }) {
   const added = useCutList().some((i) => i.ref === item.ref);
   if (added) {
     return (
-      <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/cut-list" />}>
+      <Button variant="outline" size="sm" onClick={() => setCutListPanelOpen(true)}>
         <Check /> On cut list
       </Button>
     );

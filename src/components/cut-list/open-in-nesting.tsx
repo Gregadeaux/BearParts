@@ -11,7 +11,7 @@ export function OpenInNesting({ items }: { items: CutListItem[] }) {
   const [picked, setPicked] = useState<CutMachine | null>(null);
   const machine = picked ?? suggestMachine(items);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex items-center gap-2">
       <Tabs value={machine} onValueChange={(v) => setPicked(v as CutMachine)}>
         <TabsList aria-label="Machine">
           <TabsTrigger value="laser" className="px-3">Laser</TabsTrigger>
@@ -19,6 +19,7 @@ export function OpenInNesting({ items }: { items: CutListItem[] }) {
         </TabsList>
       </Tabs>
       <Button
+        className="flex-1"
         nativeButton={false}
         render={<a href={nestingUrl(items, machine)} target="_blank" rel="noreferrer" />}
       >

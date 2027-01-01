@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { setCutListPanelOpen } from "./use-cut-list-panel";
 import { clampQuantity, MAX_ITEMS, parseCutList, type CutListItem } from "@/services/cut-list/cut-list";
 
 /** The cut list, kept in this browser and shared by every open tab. */
@@ -49,16 +50,18 @@ function save(next: CutListItem[]) {
 
 export const useCutList = () => useSyncExternalStore(subscribe, snapshot, () => EMPTY);
 
-/** Adds a part once; a part already on the list keeps its quantity. */
-export function addToCutList(item: CutListItem): void {
+const view = { action: { label: "View", onClick: () => setCutListPanelOpen(true) } };
+
+/** Adds a part once; a part already on the list keeps its quantity. `quiet` where the list is in view. */
+export function addToCutList(item: CutListItem, { quiet = false } = {}): void {
   const list = snapshot();
   if (list.some((i) => i.ref === item.ref)) {
-    toast.info(`${item.name} is already on the cut list`);
+    toast.info(`${item.name} is already on the cut list`, view);
   } else if (list.length >= MAX_ITEMS) {
     toast.error(`A cut list holds ${MAX_ITEMS} parts`);
   } else {
     save([...list, item]);
-    toast.success(`${item.name} added to the cut list`);
+    if (!quiet) toast.success(`${item.name} added to the cut list`, view);
   }
 }
 

@@ -1,7 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import type { Part } from "@/types/part";
+import { listParts } from "../parts.service";
 import { getFileUrls } from "../storage.service";
 import { canCut, isCutRef, MAX_ITEMS } from "./cut-list";
+
+/** Board parts that still need cutting and have a flat outline to cut. */
+export async function listCuttableParts(supabase: SupabaseClient<Database>): Promise<Part[]> {
+  const parts = await listParts(supabase, {
+    status: ["queued", "toolpaths", "slicing", "saw", "ready", "in_progress", "finishing"],
+  });
+  return parts.filter(canCut);
+}
 
 /** One part as the nesting tool gets it. */
 export interface CutListFile {
